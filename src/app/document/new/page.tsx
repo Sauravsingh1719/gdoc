@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 
-import PhotoInput from '@/components/PhotoInput';
+import CameraCapture from '@/components/CameraCapture';
 import PrintableDocument from '@/components/PrintableDocument';
 import { handlePrint } from '@/utils/printHandler';
 
@@ -43,14 +43,29 @@ export default function DocumentEditor() {
   const { fields: witnesses, append: addWitness, remove: removeWitness } = useFieldArray({ control, name: "witnesses" });
 
   const onSubmit = async (data: any) => {
+    if (!data.entryNumber) {
+        alert("Please enter an Entry Number.");
+        return;
+    }
+
     setSaving(true);
+    
+    const isNotEmpty = (person: any) => person.name?.trim() || person.fatherName?.trim() || person.uid?.trim() || person.photoUrl;
+
+    const cleanedData = {
+        ...data,
+        sellers: data.sellers.filter(isNotEmpty),
+        buyers: data.buyers.filter(isNotEmpty),
+        witnesses: data.witnesses.filter(isNotEmpty),
+    };
+
     try {
-      await axios.post('/api/documents', data);
+      await axios.post('/api/documents', cleanedData);
       alert("Document Saved Successfully!");
       router.push('/');
-    } catch (error) {
+    } catch (error: any) {
       console.error(error);
-      alert("Failed to save document.");
+      alert(error.response?.data?.message || "Failed to save document.");
     } finally {
       setSaving(false);
     }
@@ -88,15 +103,15 @@ export default function DocumentEditor() {
               </div>
 
             <div className="grid gap-2">
-    <Label htmlFor="bookNumber" className="text-slate-600 font-semibold">Book Number</Label>
-    <Input 
-      id="bookNumber" 
-      {...register("bookNumber")} 
-      defaultValue="1" // Default to 1, but user can change it
-      placeholder="e.g. 4" 
-      className="bg-white border-slate-300"
-    />
-  </div>
+                <Label htmlFor="bookNumber" className="text-slate-600 font-semibold text-xs uppercase font-bold">Book Number</Label>
+                <Input 
+                  id="bookNumber" 
+                  {...register("bookNumber")} 
+                  defaultValue="1"
+                  placeholder="e.g. 4" 
+                  className="bg-slate-50"
+                />
+            </div>
 
               <div className="space-y-1.5">
                 <Label className="text-xs uppercase text-slate-500 font-bold">Date</Label>
@@ -152,7 +167,6 @@ export default function DocumentEditor() {
       {}
       <div className="flex-1 bg-slate-500/10 overflow-y-auto p-8 flex justify-center items-start">
         <div className="shadow-2xl origin-top scale-[0.8] xl:scale-90 2xl:scale-100 transition-all duration-300">
-          {}
           <PrintableDocument data={formData} />
         </div>
       </div>
@@ -193,24 +207,34 @@ const PartySection = ({ title, icon, fields, onAdd, onRemove, register, control,
               </Button>
               
               <div className="flex gap-4">
-                <div className="w-[100px] flex-shrink-0">
-                  <Controller
+                
+                {}
+                <div className="w-[120px] flex-shrink-0 flex flex-col items-center pt-1">
+                   <Label className="text-[10px] uppercase text-slate-500 font-bold mb-2">Photo</Label>
+                   <Controller
                     control={control}
                     name={`${type}.${index}.photoUrl`}
                     render={({ field }) => (
-                      <PhotoInput label="Photo" currentImage={field.value} onImageChange={field.onChange} />
+                      <CameraCapture 
+                        currentPhoto={field.value} 
+                        onCapture={field.onChange} 
+                      />
                     )}
                   />
                 </div>
+
                 <div className="flex-1 grid gap-3">
                   <div className="grid gap-1">
                     <Label className="text-[10px] uppercase text-slate-500 font-bold">Full Name</Label>
                     <Input {...register(`${type}.${index}.name`)} className="h-8 text-sm" placeholder="Name" />
                   </div>
+                  
+                  {}
                   <div className="grid gap-1">
-                    <Label className="text-[10px] uppercase text-slate-500 font-bold">Father's Name</Label>
-                    <Input {...register(`${type}.${index}.fatherName`)} className="h-8 text-sm" placeholder="S/O..." />
+                    <Label className="text-[10px] uppercase text-slate-500 font-bold">Relation (e.g. S/O Name)</Label>
+                    <Input {...register(`${type}.${index}.fatherName`)} className="h-8 text-sm" placeholder="S/O... or W/O..." />
                   </div>
+
                   <div className="grid gap-1">
                     <Label className="text-[10px] uppercase text-slate-500 font-bold">Address</Label>
                     <Input {...register(`${type}.${index}.address`)} className="h-8 text-sm" placeholder="R/O..." />
