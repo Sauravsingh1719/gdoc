@@ -125,7 +125,7 @@ export default function Dashboard() {
                             {doc.entryNo}
                         </div>
                         <div>
-                            <p className="font-bold text-slate-800">Ref #{doc.entryNo}</p>
+                            <p className="font-bold text-slate-800">{doc.entryNumber}</p>
                             <p className="text-xs text-slate-500 flex items-center mt-1">
                                 <Calendar className="w-3 h-3 mr-1" />
                                 {formatDate(doc.registrationDate)}
